@@ -1,0 +1,1004 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>פנקס משחק</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2F7D4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="פנקס משחק">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* מושג: דף משחק מהקווים. סרגל שעון נצמד למעלה, מגרש ופעולות זה לצד זה בטאבלט, ניווט לאגודל בתחתית. הכול מימין לשמאל, ופועל בלי אינטרנט. */
+:root{color-scheme:light;
+  --bg:#F1F3EF; --surface:#FFFFFF; --surface-2:#E7EBE5; --ink:#142019; --muted:#56655C; --line:#D2D9D0;
+  --accent:#D9480F; --accent-ink:#FFFFFF;
+  --pos:#17784E; --pos-bg:#DAEEE2;
+  --neg:#B03030; --neg-bg:#F6DCDA;
+  --neu:#3B5F83; --neu-bg:#DDE7F1;
+  --display:system-ui,-apple-system,'Arial Hebrew',sans-serif;
+  --body:system-ui,-apple-system,'Arial Hebrew','Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1612; --surface:#18221C; --surface-2:#212D26; --ink:#E9EFE9; --muted:#9BAB9F; --line:#2D3C33;
+    --accent:#FF8A4C; --accent-ink:#1B0E05;
+    --pos:#55C98F; --pos-bg:#173A2A;
+    --neg:#FF8077; --neg-bg:#42201F;
+    --neu:#85B4E3; --neu-bg:#1B2E41;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1612; --surface:#18221C; --surface-2:#212D26; --ink:#E9EFE9; --muted:#9BAB9F; --line:#2D3C33;
+  --accent:#FF8A4C; --accent-ink:#1B0E05;
+  --pos:#55C98F; --pos-bg:#173A2A;
+  --neg:#FF8077; --neg-bg:#42201F;
+  --neu:#85B4E3; --neu-bg:#1B2E41;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:40}
+.wrap{max-width:1100px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700}
+.num,.tn{font-variant-numeric:tabular-nums}
+
+/* כותרת עליונה */
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 10px;flex-wrap:wrap}
+.brand{font:800 24px/1 var(--display)}
+.ctx{color:var(--muted);font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 140px}
+.sync{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--pos);display:inline-block}
+.sync.error i{background:var(--neg)}
+
+/* סרגל שעון */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;box-shadow:0 2px 0 var(--line)}
+.bar-a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clockbox{display:flex;align-items:baseline;gap:10px;margin-inline-end:auto}
+.clock{font:800 46px/1 var(--display);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.per{font:700 15px var(--display);color:var(--muted)}
+.run{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--neg);margin-inline-end:6px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:9px 13px;min-height:44px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;min-width:104px}
+.btn.small{min-height:36px;padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,.crit:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar-b{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.bar-b .hint{min-width:0;flex:1 1 180px}
+.bar-b strong{color:var(--ink)}
+.selpill{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 8px;font-weight:700}
+
+/* משחק חי */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sec-h h2{font-size:21px}
+.sec-h small{color:var(--muted);font-size:14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.chip{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:60px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:start;min-width:0}
+.chip .n{font:800 25px/1.1 var(--display)}
+.chip .nm{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .cnt{position:absolute;top:4px;inset-inline-end:6px;font:700 12px var(--body);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.chip[aria-pressed="true"] .cnt{color:var(--accent-ink)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:8px}
+.k-pos{--k:var(--pos);--kbg:var(--pos-bg)}
+.k-neg{--k:var(--neg);--kbg:var(--neg-bg)}
+.k-neu{--k:var(--neu);--kbg:var(--neu-bg)}
+.crit{display:flex;align-items:center;gap:8px;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-inline-start:6px solid var(--k);border-radius:8px;background:var(--kbg);text-align:start;font-weight:600;line-height:1.2}
+.crit .g{font:800 22px/1 var(--display);color:var(--k);width:16px;text-align:center;flex:none}
+.crit.armed{outline:3px solid var(--accent);outline-offset:1px}
+.crit:active,.chip:active{transform:scale(.97)}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.feed li{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:15px;min-width:0}
+.feed time{font:700 15px var(--display);color:var(--muted);width:48px;flex:none;direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
+.feed .who{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagk{margin-inline-start:auto;border-radius:5px;padding:1px 8px;background:var(--kbg);color:var(--k);font-weight:700;font-size:14px;white-space:nowrap}
+.x{border:0;background:transparent;width:36px;height:36px;border-radius:8px;font-size:20px;color:var(--muted);flex:none}
+.x:hover{background:var(--surface-2)}
+.banner{margin-top:14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;background:var(--surface)}
+.empty a{color:var(--accent);font-weight:700}
+
+/* סיכום */
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+select,.inp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;max-width:100%;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:9px 13px;min-height:44px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.strip{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.strip>div{flex:1 1 120px;padding:10px 14px;border-inline-end:1px solid var(--line);min-width:0}
+.strip>div:last-child{border-inline-end:0}
+.strip .l{font-size:13px;color:var(--muted)}
+.strip .v{font:800 32px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.v.pos{color:var(--pos)}.v.neg{color:var(--neg)}
+.keys{margin:12px 0;padding:0;list-style:none;display:grid;gap:2px;color:var(--muted);font-size:15px}
+.keys b{color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.prow{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.prow>button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n name stat" "n vol vol";gap:2px 10px;align-items:center;width:100%;border:0;background:transparent;padding:10px 12px;text-align:start}
+.prow .pn{grid-area:n;font:800 28px/1 var(--display);text-align:center}
+.prow .pname{grid-area:name;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pstat{grid-area:stat;display:flex;gap:14px;align-items:baseline;font:700 16px var(--display);font-variant-numeric:tabular-nums}
+.pstat small{font:600 12px var(--body);color:var(--muted);margin-inline-end:4px}
+.vol{grid-area:vol;height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.volin{display:flex;height:100%}
+.volin i{display:block;min-width:2px}
+.volin .pos{background:var(--pos)}.volin .neu{background:var(--neu)}.volin .neg{background:var(--neg)}
+.detail{padding:4px 12px 14px;border-top:1px solid var(--line);display:grid;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.cc{display:inline-flex;gap:6px;align-items:baseline;background:var(--kbg);color:var(--ink);border-inline-start:4px solid var(--k);border-radius:5px;padding:3px 9px;font-size:15px}
+.cc b{font:800 17px var(--display);color:var(--k)}
+.tl{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;display:grid;gap:3px;font-size:15px}
+.tl li{display:flex;gap:10px;align-items:baseline}
+.tl time{font:700 14px var(--display);color:var(--muted);width:46px;flex:none;direction:ltr;text-align:end}
+.tl .p{color:var(--muted);font-size:13px;width:30px;flex:none}
+.tl .kk{color:var(--k);font-weight:700}
+.dl{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:15px;width:100%}
+th,td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700;font-size:13px;vertical-align:bottom;white-space:normal;min-width:68px;background:var(--surface-2)}
+th.kh{border-top:4px solid var(--k)}
+th:first-child,td:first-child{position:sticky;inset-inline-start:0;text-align:start;background:var(--surface);z-index:1;min-width:130px;border-inline-end:1px solid var(--line)}
+th:first-child{background:var(--surface-2);z-index:2}
+td.z{color:var(--line)}
+td.v b{font:800 16px var(--display);color:var(--k)}
+tfoot td{font-weight:700;background:var(--surface-2)}
+tfoot td:first-child{background:var(--surface-2)}
+td.sep,th.sep{border-inline-start:2px solid var(--line)}
+.copybox{width:100%;min-height:140px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
+
+/* קבוצה ומשחקים */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.panel h2{font-size:21px;margin-bottom:4px}
+.panel p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:flex;gap:6px;align-items:center}
+.row.off .inp{opacity:.55}
+.row .inp{min-width:0;flex:1 1 auto}
+.row .num-in{flex:0 0 64px;width:64px;text-align:center;font-weight:700}
+.kindbtn{flex:none;width:44px;height:44px;border-radius:8px;border:2px solid var(--k);background:var(--kbg);color:var(--k);font:800 22px var(--display)}
+.arrow{flex:none;width:36px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.addrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.status{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--surface-2);color:var(--muted)}
+.status.live{background:var(--pos-bg);color:var(--pos)}
+.mrow{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.mrow .h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mrow .acts{display:flex;gap:6px;flex-wrap:wrap}
+.danger{color:var(--neg);border-color:var(--neg)}
+.note{margin-top:14px;padding:10px 12px;border-inline-start:4px solid var(--accent);background:var(--surface);border-radius:8px;font-size:15px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+
+/* מגרש */
+:root{--grass:#2F7D4F;--grass-2:#2A7247;--chalk:rgba(255,255,255,.8)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--grass:#1F5A39;--grass-2:#1B5034;--chalk:rgba(255,255,255,.55)}}
+:root[data-theme="dark"]{--grass:#1F5A39;--grass-2:#1B5034;--chalk:rgba(255,255,255,.55)}
+.modebar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
+.stage{display:grid;gap:16px;margin-top:12px}
+@media (min-width:820px){.stage{grid-template-columns:minmax(300px,380px) minmax(0,1fr);align-items:start}}
+.side{min-width:0}
+.pitchwrap{display:flex;justify-content:center}
+.pitch{position:relative;direction:ltr;aspect-ratio:68/105;width:min(100%,max(39vh,300px));background:var(--grass);border-radius:10px;overflow:hidden;border:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.psvg{position:absolute;inset:0;width:100%;height:100%}
+.psvg .st{fill:var(--grass-2)}
+.psvg .pl{fill:none;stroke:var(--chalk);stroke-width:.4}
+.psvg .pf{fill:var(--chalk)}
+.pempty{position:absolute;left:12%;right:12%;top:42%;text-align:center;color:#fff;font-weight:700;direction:rtl;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pitch.edit{outline:3px dashed var(--accent);outline-offset:-3px}
+.tok{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;width:58px;cursor:pointer;touch-action:manipulation}
+.pitch.edit .tok{touch-action:none;cursor:grab}
+.tok .d{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#142019;border:3px solid #142019;font:800 18px/1 var(--display);box-shadow:0 2px 5px rgba(0,0,0,.4)}
+.tok .l{font:700 11px/1.15 var(--body);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;text-align:center}
+.tok .b{position:absolute;top:-5px;right:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 12px/20px var(--body);text-align:center;border:2px solid #fff}
+.tok.sel .d{background:var(--accent);color:var(--accent-ink);border-color:#fff;transform:scale(1.14)}
+.tok:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+.tok.np .d{box-shadow:0 0 0 4px var(--pos),0 2px 5px rgba(0,0,0,.4)}
+.tok.nn .d{box-shadow:0 0 0 4px var(--neg),0 2px 5px rgba(0,0,0,.4)}
+.tok.n0 .d{box-shadow:0 0 0 4px var(--neu),0 2px 5px rgba(0,0,0,.4)}
+.tok.nz{opacity:.7}
+.side .sec-h{margin-top:0}
+.sidegap{display:grid;gap:16px}
+
+/* ניווט */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;
+  padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+nav.tabs .in{display:flex;gap:6px;width:100%;max-width:560px}
+nav.tabs a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;min-height:52px}
+nav.tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a.on{color:var(--accent);background:var(--surface-2)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 14px;font-weight:700;font-size:15px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.crit:active,.chip:active{transform:none}}
+</style></head><body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">פנקס משחק</div>
+    <div class="ctx" id="ctx"></div>
+    <div class="sync" id="sync"><i></i><span>טוען…</span></div>
+  </header>
+  <main id="view"><div class="empty">טוען את הנתונים שלך…</div></main>
+</div>
+<nav class="tabs" id="nav" aria-label="מדורים"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- כלים ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad = n=>String(n).padStart(2,'0');
+const clone = o=>JSON.parse(JSON.stringify(o));
+const fmt = s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const todayISO = ()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate = iso=>{try{return new Date(iso+'T12:00:00').toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric'})}catch(e){return iso||''}};
+const GLYPH = {pos:'+',neg:'−',neu:'•'};
+const KLABEL = {pos:'חיובי',neg:'שלילי',neu:'ניטרלי'};
+const KEY = 'pinkas-migrash:v1';
+const LRM = '\u200E';
+const pn = n=>LRM+'#'+n;
+
+/* ---------- תבניות קריטריונים ---------- */
+const PRESETS = {
+  football:{label:'כדורגל',items:['+מסירה מוצלחת','+מסירת מפתח','+בישול','+שער','+בעיטה למסגרת','+דו־קרב מוצלח','+יירוט','+חטיפת כדור','+כדרור מוצלח','+הצלה','-מסירה לא מדויקת','-איבוד כדור','-בעיטה מחוץ למסגרת','-דו־קרב שהופסד','-עבירה שבוצעה','=עבירה שנגרמה']},
+  basket:{label:'כדורסל',items:['+סל שתי נקודות','+סל שלוש נקודות','+קליעת עונשין','+בישול','+ריבאונד הגנה','+ריבאונד התקפה','+חטיפה','+חסימה','-החטאת זריקה','-החטאת עונשין','-איבוד כדור','-עבירה שבוצעה','=עבירה שנגרמה']},
+  handball:{label:'כדוריד',items:['+שער','+בישול','+זריקה למסגרת','+הצלת שוער','+יירוט','+דו־קרב מוצלח','+עונשין 7 מטר שנסחט','-החטאת זריקה','-איבוד כדור','-מסירה לא מדויקת','-דו־קרב שהופסד','-הרחקה ל־2 דקות','=עבירה שנגרמה']}
+};
+const KMAP = {'+':'pos','-':'neg','=':'neu'};
+const presetCriteria = key=>PRESETS[key].items.map(s=>({id:uid('c'),label:s.slice(1),kind:KMAP[s[0]],off:false}));
+
+/* ---------- מצב ---------- */
+let cfg = null, matches = [];
+const ui = {edit:false,edSel:null,ready:false,tab:'live',selP:null,armC:null,bilanId:null,per:'all',view:'synth',sort:'num',openP:null,confirm:null,copyText:null,copyName:null,importText:''};
+
+const FORMS = {
+  '442':{label:'4-4-2',slots:[[50,90],[12,72],[37,74],[63,74],[88,72],[12,48],[37,50],[63,50],[88,48],[36,22],[64,22]]},
+  '433':{label:'4-3-3',slots:[[50,90],[12,72],[37,74],[63,74],[88,72],[26,50],[50,52],[74,50],[20,24],[50,18],[80,24]]},
+  '352':{label:'3-5-2',slots:[[50,90],[26,74],[50,76],[74,74],[10,50],[30,52],[50,54],[70,52],[90,50],[36,22],[64,22]]},
+  '4231':{label:'4-2-3-1',slots:[[50,90],[12,72],[37,74],[63,74],[88,72],[36,58],[64,58],[20,38],[50,34],[80,38],[50,16]]},
+  '532':{label:'5-3-2',slots:[[50,90],[8,68],[28,74],[50,76],[72,74],[92,68],[26,48],[50,50],[74,48],[36,22],[64,22]]}
+};
+function autoLineup(){
+  const slots=FORMS['442'].slots;
+  const ps=(cfg?cfg.players:[]).filter(p=>!p.off).sort(byNum).slice(0,slots.length);
+  const l={};ps.forEach((p,i)=>{l[p.id]={x:slots[i][0],y:slots[i][1]}});return l;
+}
+function applyFormation(key){
+  const m=cur(),slots=FORMS[key].slots;
+  const active=cfg.players.filter(p=>!p.off).sort(byNum);
+  let ps=active.filter(p=>m.lineup[p.id]);
+  ps.sort((a,b)=>{const A=m.lineup[a.id],B=m.lineup[b.id];return Math.round(B.y/12)-Math.round(A.y/12)||A.x-B.x});
+  const extra=ps.slice(slots.length);
+  ps=ps.slice(0,slots.length);
+  if(ps.length<slots.length){
+    const inSet=new Set(ps.concat(extra).map(p=>p.id));
+    active.filter(p=>!inSet.has(p.id)).slice(0,slots.length-ps.length).forEach(p=>ps.push(p));
+  }
+  const lineup={};
+  ps.forEach((p,i)=>{lineup[p.id]={x:slots[i][0],y:slots[i][1]}});
+  extra.forEach(p=>{lineup[p.id]=m.lineup[p.id]});
+  m.lineup=lineup;ui.edSel=null;touchMatch(m);render();
+  toast('תצורה '+FORMS[key].label);
+}
+const PITCH_SVG=(function(){
+  let t='<svg class="psvg" viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true">';
+  for(let i=0;i<7;i+=2)t+='<rect class="st" x="0" y="'+(i*15)+'" width="68" height="15"/>';
+  t+='<g class="pl"><rect x="2" y="2" width="64" height="101"/><line x1="2" y1="52.5" x2="66" y2="52.5"/><circle cx="34" cy="52.5" r="9.15"/><rect x="13.8" y="2" width="40.4" height="16.5"/><rect x="24.8" y="2" width="18.4" height="5.5"/><rect x="13.8" y="86.5" width="40.4" height="16.5"/><rect x="24.8" y="97.5" width="18.4" height="5.5"/></g><circle class="pf" cx="34" cy="52.5" r=".6"/><circle class="pf" cx="34" cy="13" r=".5"/><circle class="pf" cx="34" cy="92" r=".5"/></svg>';
+  return t;
+})();
+function pitchHtml(m,players,o){
+  let h='<div class="pitchwrap"><div class="pitch'+(o.mode==='edit'?' edit':'')+'" id="pitch" data-act="pitch">'+PITCH_SVG;
+  if(!players.length)h+='<div class="pempty">'+o.empty+'</div>';
+  players.forEach(p=>{
+    const pos=m.lineup[p.id];
+    let cls='tok',badge='',lab=esc(p.name);
+    if(o.sel===p.id)cls+=' sel';
+    if(o.mode==='stat'){
+      const r=o.stats[p.id];
+      cls+=r?(r.net>0?' np':r.net<0?' nn':' n0'):' nz';
+      lab=r?(r.total+' · '+signed(r.net)):'—';
+    } else if(o.counts&&o.counts[p.id]){
+      badge='<span class="b">'+o.counts[p.id]+'</span>';
+    }
+    h+='<div class="'+cls+'" role="button" tabindex="0" data-pid="'+esc(p.id)+'" style="left:'+(+pos.x)+'%;top:'+(+pos.y)+'%" aria-label="'+esc(pn(p.num)+' '+p.name)+'"><span class="d">'+esc(p.num)+'</span><span class="l">'+lab+'</span>'+badge+'</div>';
+  });
+  return h+'</div></div>';
+}
+function playerDetail(r,cm){
+  const chips=cfg.criteria.filter(c=>r.n[c.id]).map(c=>'<span class="cc k-'+c.kind+'"><b>'+r.n[c.id]+'</b>'+esc(c.label)+'</span>').join('');
+  const per=Object.keys(r.byP).sort((a,b)=>a-b).map(k=>'ת׳ '+esc(k)+': '+r.byP[k]).join(' · ');
+  const tl=r.evs.map(e=>{const c=cm[e.c];const k=c?c.kind:'neu';return '<li class="k-'+k+'"><time>'+fmt(e.t)+'</time><span class="p">ת׳ '+esc(e.h)+'</span><span class="kk">'+GLYPH[k]+' '+esc(c?c.label:'קריטריון שנמחק')+'</span></li>'}).join('');
+  return '<div class="panel"><h2>'+esc(pn(r.p.num))+' '+esc(r.p.name)+'</h2><div class="strip" style="margin:10px 0"><div><div class="l">פעולות</div><div class="v">'+r.total+'</div></div><div><div class="l">מאזן</div><div class="v '+(r.net>0?'pos':r.net<0?'neg':'')+'">'+signed(r.net)+'</div></div><div><div class="l">הצלחה</div><div class="v">'+pct(r.rate)+'</div></div></div><div class="detail" style="border-top:0;padding:0"><div><div class="dl">פעולות לפי קריטריון</div><div class="chips">'+chips+'</div></div><div><div class="dl">פילוח לפי תקופה</div><div>'+per+'</div></div><div><div class="dl">ציר זמן</div><ul class="tl">'+tl+'</ul></div></div></div>';
+}
+
+function defaultCfg(){
+  return {
+    team:'הקבוצה שלי',
+    players:Array.from({length:12},(_,k)=>({id:uid('p'),num:String(k+1),name:'שחקן '+(k+1),off:false,ex:true})),
+    criteria:presetCriteria('football'),
+    currentId:null
+  };
+}
+function newMatch(opp){
+  return {id:uid('m'),opponent:opp||'',date:todayISO(),status:'live',period:1,acc:0,startedAt:null,events:[],lineup:autoLineup(),createdAt:Date.now()};
+}
+function normCfg(c){
+  const d = defaultCfg();
+  return {
+    team:typeof c.team==='string'?c.team:d.team,
+    players:Array.isArray(c.players)?c.players:d.players,
+    criteria:Array.isArray(c.criteria)?c.criteria:d.criteria,
+    currentId:c.currentId||null
+  };
+}
+function normMatch(m){
+  return {
+    id:m.id,opponent:m.opponent||'',date:m.date||todayISO(),status:m.status==='done'?'done':'live',
+    period:m.period||1,acc:+m.acc||0,startedAt:m.startedAt||null,
+    events:Array.isArray(m.events)?m.events:[],lineup:(m.lineup&&typeof m.lineup==='object')?m.lineup:{},createdAt:m.createdAt||0
+  };
+}
+function ensureCurrent(){
+  if(!matches.find(m=>m.id===cfg.currentId)){
+    const last = matches.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
+    if(last){cfg.currentId=last.id}
+    else{const m=newMatch('');matches.push(m);cfg.currentId=m.id}
+  }
+}
+const cur = ()=>matches.find(m=>m.id===cfg.currentId);
+const pmap = ()=>Object.fromEntries(cfg.players.map(p=>[p.id,p]));
+const cmap = ()=>Object.fromEntries(cfg.criteria.map(c=>[c.id,c]));
+const byNum = (a,b)=>{const x=parseFloat(a.num),y=parseFloat(b.num);if(!isNaN(x)&&!isNaN(y)&&x!==y)return x-y;return String(a.num).localeCompare(String(b.num),'he',{numeric:true})};
+const usedPlayer = id=>matches.some(m=>m.events.some(e=>e.p===id));
+const usedCrit = id=>matches.some(m=>m.events.some(e=>e.c===id));
+const elapsedMs = m=>m.acc+(m.startedAt?Date.now()-m.startedAt:0);
+
+/* ---------- שמירה: כל שינוי נשמר מיד במכשיר, בלי אינטרנט ---------- */
+function mirror(){try{localStorage.setItem(KEY,JSON.stringify({cfg:cfg,matches:matches,saved:Date.now()}));return true}catch(e){return false}}
+function readLocal(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function setSync(ok){
+  const el=$('#sync'); if(!el) return;
+  el.className='sync'+(ok?'':' error');
+  el.innerHTML='<i></i><span>'+(ok?'נשמר במכשיר':'השמירה נכשלה')+'</span>';
+}
+function schedule(){setSync(mirror())}
+function saveCfg(){schedule()}
+function touchMatch(m){schedule()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ui.ready)mirror()});
+window.addEventListener('pagehide',()=>{if(ui.ready)mirror()});
+
+function boot(){
+  render();
+  const l=readLocal();
+  cfg = l&&l.cfg?normCfg(l.cfg):defaultCfg();
+  matches = (l&&Array.isArray(l.matches)?l.matches:[]).map(normMatch);
+  ensureCurrent();
+  ui.ready=true;
+  route();
+  schedule();
+}
+
+/* ---------- פעולות משחק ---------- */
+let toastT=null;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800);
+}
+function tag(pid,cid){
+  const m=cur();
+  if(m.status==='done'){toast('המשחק הסתיים. חדשו אותו כדי לתייג.');return}
+  const p=pmap()[pid],c=cmap()[cid];
+  m.events.push({i:uid('e'),p:pid,c:cid,t:Math.floor(elapsedMs(m)/1000),h:m.period});
+  touchMatch(m);
+  try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}
+  toast(pn(p?p.num:'?')+' '+(p?p.name:'')+' · '+(c?c.label:''));
+  render();
+}
+function toggleClock(){
+  const m=cur();
+  if(m.status==='done') return;
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  else m.startedAt=Date.now();
+  touchMatch(m);render();
+}
+function nextPeriod(){
+  const m=cur();
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  m.period+=1;touchMatch(m);render();
+  toast('תקופה '+m.period+' (השעון מושהה)');
+}
+function adjustClock(sec){
+  const m=cur();
+  const now=elapsedMs(m);
+  const target=Math.max(0,now+sec*1000);
+  m.acc+=target-now;
+  if(m.acc<0)m.acc=0;
+  touchMatch(m);render();
+}
+function finishMatch(){
+  const m=cur();
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  m.status='done';touchMatch(m);
+  ui.bilanId=m.id;ui.per='all';go('bilan');
+}
+function setCurrent(id,reopen){
+  const m=matches.find(x=>x.id===id);if(!m)return;
+  cfg.currentId=id;
+  if(reopen&&m.status==='done'){m.status='live';touchMatch(m)}
+  ui.selP=null;ui.armC=null;
+  saveCfg();
+}
+
+/* ---------- סטטיסטיקה ---------- */
+function computeStats(m,per){
+  const cm=cmap(),pm=pmap();
+  const byId={},cused={};
+  const evs=m.events.filter(e=>per==='all'||e.h===per);
+  const team={total:0,pos:0,neg:0,neu:0};
+  for(const e of evs){
+    const c=cm[e.c];const kind=c?c.kind:'neu';
+    let r=byId[e.p];
+    if(!r){r=byId[e.p]={pid:e.p,n:{},total:0,pos:0,neg:0,neu:0,byP:{},evs:[]}}
+    r.n[e.c]=(r.n[e.c]||0)+1;r.total++;r[kind]++;r.byP[e.h]=(r.byP[e.h]||0)+1;r.evs.push(e);
+    cused[e.c]=(cused[e.c]||0)+1;
+    team.total++;team[kind]++;
+  }
+  const rows=Object.values(byId).map(r=>{
+    r.p=pm[r.pid]||{id:r.pid,num:'?',name:'שחקן שנמחק'};
+    r.net=r.pos-r.neg;
+    r.rate=(r.pos+r.neg)?r.pos/(r.pos+r.neg):null;
+    return r;
+  });
+  team.net=team.pos-team.neg;
+  team.rate=(team.pos+team.neg)?team.pos/(team.pos+team.neg):null;
+  return {rows,team,cused,evs};
+}
+const pct = r=>r==null?'—':Math.round(r*100)+'%';
+const signed = n=>LRM+(n>0?'+':n<0?'−':'')+Math.abs(n);
+function sortRows(rows,how){
+  const a=rows.slice();
+  if(how==='total')a.sort((x,y)=>y.total-x.total||byNum(x.p,y.p));
+  else if(how==='rate')a.sort((x,y)=>(y.rate==null?-1:y.rate)-(x.rate==null?-1:x.rate)||y.total-x.total);
+  else if(how==='net')a.sort((x,y)=>y.net-x.net||y.total-x.total);
+  else a.sort((x,y)=>byNum(x.p,y.p));
+  return a;
+}
+
+/* ---------- ייצוא וגיבוי ---------- */
+const slug = s=>String(s||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+const csvCell = v=>{v=String(v==null?'':v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCsv = rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+function fileBase(prefix,m){return prefix+'-'+(slug(m.opponent)||'משחק')+'-'+m.date}
+function bilanCsv(m){
+  const S=computeStats(m,ui.per);
+  const cols=cfg.criteria.filter(c=>S.cused[c.id]);
+  const head=['מספר','שחקן'].concat(cols.map(c=>c.label),['סה״כ','חיוביות','שליליות','ניטרליות','מאזן','הצלחה %']);
+  const rows=[head];
+  sortRows(S.rows,'num').forEach(r=>{
+    rows.push([r.p.num,r.p.name].concat(cols.map(c=>r.n[c.id]||0),[r.total,r.pos,r.neg,r.neu,r.net,r.rate==null?'':Math.round(r.rate*100)]));
+  });
+  const t=S.team;
+  rows.push(['','קבוצה'].concat(cols.map(c=>S.cused[c.id]||0),[t.total,t.pos,t.neg,t.neu,t.net,t.rate==null?'':Math.round(t.rate*100)]));
+  return toCsv(rows);
+}
+function journalCsv(m){
+  const pm=pmap(),cm=cmap();
+  const rows=[['זמן','תקופה','מספר','שחקן','קריטריון','סוג']];
+  m.events.forEach(e=>{
+    const p=pm[e.p],c=cm[e.c];
+    rows.push([fmt(e.t),e.h,p?p.num:'?',p?p.name:'שחקן שנמחק',c?c.label:'קריטריון שנמחק',c?KLABEL[c.kind]:KLABEL.neu]);
+  });
+  return toCsv(rows);
+}
+function backupJson(){
+  return JSON.stringify({format:'pinkas-migrash',version:1,exportedAt:new Date().toISOString(),cfg:cfg,matches:matches},null,1);
+}
+async function exportFile(name,text,mime){
+  mime=mime||'text/csv';
+  /* באייפד: חלון השיתוף (שמירה בקבצים, מייל, הודעות…) */
+  try{
+    const f=new File([text],name,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{
+    const url=URL.createObjectURL(new Blob([text],{type:mime}));
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }catch(e){}
+  try{await navigator.clipboard.writeText(text);toast('הועתק: אפשר להדביק בכל מקום')}catch(e){}
+  ui.copyText=text;ui.copyName=name;render();
+}
+function copyPanel(){
+  if(!ui.copyText) return '';
+  return '<div class="panel"><h2>העתקה ידנית</h2><p>אם לא הופיע קובץ, סמנו את הטקסט והעתיקו אותו ('+esc(ui.copyName||'')+').</p><textarea class="copybox" readonly id="copybox">'+esc(ui.copyText)+'</textarea></div>';
+}
+function importBackup(text){
+  let d;
+  try{d=JSON.parse(text)}catch(e){toast('הקובץ הזה אינו גיבוי תקין');return}
+  if(!d||!Array.isArray(d.matches)||!d.cfg){toast('הקובץ הזה אינו גיבוי תקין');return}
+  const ic=normCfg(d.cfg);
+  const onlyExample=cfg.players.every(p=>p.ex)&&!matches.some(m=>m.events.length);
+  if(onlyExample){
+    cfg.team=ic.team;cfg.players=ic.players;cfg.criteria=ic.criteria;
+  } else {
+    const pid=new Set(cfg.players.map(p=>p.id)),cid=new Set(cfg.criteria.map(c=>c.id));
+    ic.players.forEach(p=>{if(!pid.has(p.id))cfg.players.push(p)});
+    ic.criteria.forEach(c=>{if(!cid.has(c.id))cfg.criteria.push(c)});
+  }
+  let added=0,updated=0;
+  const ids=new Set();
+  d.matches.map(normMatch).forEach(m=>{
+    if(!m.id)return;ids.add(m.id);
+    const i=matches.findIndex(x=>x.id===m.id);
+    if(i<0){matches.push(m);added++}
+    else if(m.events.length>matches[i].events.length){matches[i]=m;updated++}
+  });
+  if(onlyExample){
+    const empty=matches.filter(m=>!m.events.length&&!m.opponent&&!ids.has(m.id));
+    if(empty.length&&matches.length>empty.length)matches=matches.filter(m=>empty.indexOf(m)<0);
+  }
+  ensureCurrent();
+  ui.importText='';
+  saveCfg();render();
+  toast('נוספו משחקים: '+added+(updated?' · עודכנו: '+updated:''));
+}
+
+/* ---------- תצוגות ---------- */
+function icon(name){
+  const p={
+    live:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
+    bilan:'<path d="M5 20V11M12 20V4M19 20v-7"/>',
+    equipe:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.5M18 14.3c1.8.8 3 2.6 3 4.7"/>',
+    matchs:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+  }[name];
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+}
+function renderNav(){
+  const items=[['live','במשחק'],['bilan','סיכום'],['equipe','הקבוצה'],['matchs','משחקים']];
+  $('#nav').innerHTML='<div class="in">'+items.map(i=>'<a href="#'+i[0]+'" class="'+(ui.tab===i[0]?'on':'')+'"'+(ui.tab===i[0]?' aria-current="page"':'')+'>'+icon(i[0])+'<span>'+i[1]+'</span></a>').join('')+'</div>';
+}
+function renderCtx(){
+  const el=$('#ctx');if(!el)return;
+  if(!ui.ready){el.textContent='';return}
+  const m=cur();
+  el.textContent=cfg.team+(m&&m.opponent?' · נגד '+m.opponent:'')+(m?' · '+fmtDate(m.date):'');
+}
+
+function viewLive(){
+  const m=cur(),pm=pmap(),cm=cmap();
+  const active=cfg.players.filter(p=>!p.off).sort(byNum);
+  const onP=active.filter(p=>m.lineup[p.id]);
+  const bench=active.filter(p=>!m.lineup[p.id]);
+  const crits=cfg.criteria.filter(c=>!c.off);
+  const counts={};m.events.forEach(e=>{counts[e.p]=(counts[e.p]||0)+1});
+  const sel=ui.selP&&pm[ui.selP],armed=ui.armC&&cm[ui.armC],es=ui.edSel&&pm[ui.edSel];
+  const running=!!m.startedAt;
+  const done=m.status==='done';
+  const pill=p=>'<span class="selpill">'+esc(pn(p.num))+' '+esc(p.name)+'</span>';
+  let hint;
+  if(ui.edit){
+    if(es&&m.lineup[es.id]) hint=pill(es)+' גררו להזזה, או הקישו על שחקן אחר כדי להחליף ביניהם.';
+    else if(es) hint=pill(es)+' הקישו על המגרש כדי להציב, או על שחקן במגרש כדי להחליף.';
+    else hint='גררו שחקנים להזזה, או בחרו שחקן מהספסל.';
+  }
+  else if(done) hint='המשחק הסתיים.';
+  else if(sel) hint=pill(sel)+' בחרו פעולה.';
+  else if(armed) hint='נבחרה הפעולה <strong>'+esc(armed.label)+'</strong>. הקישו על שחקן.';
+  else hint='הקישו על שחקן במגרש ואז על פעולה.';
+  const last=m.events.slice(-6).reverse();
+  let h='';
+  h+='<section class="bar" aria-label="שעון">';
+  h+='<div class="bar-a"><div class="clockbox"><div class="clock" id="clock">'+fmt(elapsedMs(m)/1000)+'</div><div class="per">'+(running?'<span class="run"></span>':'')+'תקופה '+m.period+'</div></div>';
+  h+='<div class="ctrls">';
+  h+='<button class="btn primary" data-act="clock"'+(done?' disabled':'')+'>'+(running?'השהיה':(m.acc>0?'המשך':'שריקת פתיחה'))+'</button>';
+  h+='<button class="btn" data-act="nextper"'+(done?' disabled':'')+'>תקופה הבאה</button>';
+  h+='<button class="btn small" data-act="adj" data-id="-60" aria-label="הורדת דקה" '+(done?'disabled':'')+'>−1′</button>';
+  h+='<button class="btn small" data-act="adj" data-id="60" aria-label="הוספת דקה" '+(done?'disabled':'')+'>+1′</button>';
+  h+='</div></div>';
+  h+='<div class="bar-b"><div class="hint">'+hint+'</div>';
+  h+='<button class="btn small" data-act="undo"'+(m.events.length?'':' disabled')+'>↶ ביטול הפעולה האחרונה</button></div>';
+  h+='</section>';
+  if(done){
+    h+='<div class="banner"><span>המשחק הסתיים. פעולות לא נרשמות יותר.</span><span class="ctrls"><button class="btn" data-act="reopen">חידוש המשחק</button><a class="btn" href="#bilan" data-act="tobilan">לצפייה בסיכום</a></span></div>';
+  }
+  h+='<div class="modebar"><div class="seg" role="group" aria-label="מצב"><button data-act="mode" data-id="tag" aria-pressed="'+(!ui.edit)+'">תיוג</button><button data-act="mode" data-id="edit" aria-pressed="'+ui.edit+'">סידור הרכב</button></div><small class="muted">'+onP.length+' על המגרש · '+bench.length+' בספסל</small></div>';
+  h+='<div class="stage">';
+  h+=pitchHtml(m,onP,{mode:ui.edit?'edit':'tag',counts:counts,sel:ui.edit?ui.edSel:ui.selP,empty:ui.edit?'המגרש ריק.<br>בחרו תצורה או הציבו שחקנים מהספסל.':'המגרש ריק.<br>עברו ל״סידור הרכב״ כדי להציב שחקנים.'});
+  h+='<div class="side sidegap">';
+  if(ui.edit){
+    const canBench=es&&m.lineup[es.id];
+    const conf=ui.confirm==='clearpitch';
+    h+='<section class="panel" style="margin-top:0"><h2>סידור ההרכב</h2><p>גררו שחקן כדי להזיז אותו. בחרו שחקן מהספסל והקישו על המגרש כדי להציב אותו, או על שחקן במגרש כדי להחליף. הסידור נשמר עם המשחק ועובר אוטומטית למשחק הבא.</p><div class="pills"><select data-chg="formation" aria-label="תצורה"><option value="">תצורה…</option>'+Object.keys(FORMS).map(k=>'<option value="'+k+'">'+FORMS[k].label+'</option>').join('')+'</select><button class="btn" data-act="tobench"'+(canBench?'':' disabled')+'>הורדה לספסל</button><button class="btn danger" data-act="clearpitch"'+(onP.length?'':' disabled')+'>'+(conf?'אישור: ריקון המגרש':'ריקון המגרש')+'</button></div></section>';
+  } else {
+    h+='<section><div class="sec-h"><h2>פעולה</h2><small>'+m.events.length+' תויגו</small></div>';
+    if(!crits.length) h+='<div class="empty">אין קריטריונים פעילים. הוסיפו ב<a href="#equipe">הקבוצה</a>.</div>';
+    else h+='<div class="cgrid">'+crits.map(c=>'<button class="crit k-'+c.kind+(ui.armC===c.id?' armed':'')+'" data-act="tagc" data-id="'+esc(c.id)+'"><span class="g">'+GLYPH[c.kind]+'</span><span>'+esc(c.label)+'</span></button>').join('')+'</div>';
+    h+='</section>';
+  }
+  h+='<section><div class="sec-h"><h2>ספסל</h2><small>'+bench.length+'</small></div>';
+  if(!active.length) h+='<div class="empty">אין שחקנים פעילים. הוסיפו את הסגל ב<a href="#equipe">הקבוצה</a>.</div>';
+  else if(!bench.length) h+='<div class="empty">כל השחקנים על המגרש.</div>';
+  else h+='<div class="pgrid">'+bench.map(p=>'<button class="chip" data-act="selp" data-id="'+esc(p.id)+'" aria-pressed="'+((ui.edit?ui.edSel:ui.selP)===p.id)+'"><span class="n">'+esc(p.num)+'</span><span class="nm">'+esc(p.name)+'</span>'+(counts[p.id]?'<span class="cnt">'+counts[p.id]+'</span>':'')+'</button>').join('')+'</div>';
+  h+='</section></div></div>';
+  if(!ui.edit){
+    h+='<section style="margin-top:20px"><div class="sec-h"><h2>הפעולות האחרונות</h2></div>';
+    if(!last.length) h+='<div class="empty">עדיין לא תויג דבר.</div>';
+    else{
+      h+='<ul class="feed">'+last.map(e=>{
+        const p=pm[e.p],c=cm[e.c];const k=c?c.kind:'neu';
+        return '<li class="k-'+k+'"><time>'+fmt(e.t)+'</time><span class="who">'+esc(pn(p?p.num:'?'))+' '+esc(p?p.name:'שחקן שנמחק')+'</span><span class="tagk">'+esc(c?c.label:'קריטריון שנמחק')+'</span><button class="x" data-act="delev" data-id="'+esc(e.i)+'" aria-label="מחיקת הפעולה">×</button></li>';
+      }).join('')+'</ul>';
+    }
+    h+='</section>';
+    h+='<div style="margin-top:20px"><button class="btn danger" data-act="finish"'+(done?' disabled':'')+'>סיום המשחק וצפייה בסיכום</button></div>';
+  }
+  return h;
+}
+
+function viewBilan(){
+  const m=matches.find(x=>x.id===ui.bilanId)||cur();
+  ui.bilanId=m.id;
+  const periods=Array.from(new Set(m.events.map(e=>e.h))).sort((a,b)=>a-b);
+  if(ui.per!=='all'&&periods.indexOf(ui.per)<0)ui.per='all';
+  const S=computeStats(m,ui.per);
+  const cm=cmap();
+  let h='';
+  const opts=matches.slice().sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===m.id?' selected':'')+'>'+esc(fmtDate(x.date)+' · '+(x.opponent||'משחק ללא יריב')+' ('+x.events.length+')')+'</option>').join('');
+  h+='<div class="ctl"><select data-chg="bmatch" aria-label="משחק">'+opts+'</select>';
+  h+='<div class="seg" role="group" aria-label="תצוגה"><button data-act="bview" data-id="synth" aria-pressed="'+(ui.view==='synth')+'">סיכום</button><button data-act="bview" data-id="pitch" aria-pressed="'+(ui.view==='pitch')+'">על המגרש</button><button data-act="bview" data-id="matrix" aria-pressed="'+(ui.view==='matrix')+'">לפי קריטריון</button></div>';
+  if(periods.length>1){
+    h+='<div class="seg" role="group" aria-label="תקופה"><button data-act="bper" data-id="all" aria-pressed="'+(ui.per==='all')+'">הכול</button>'+periods.map(p=>'<button data-act="bper" data-id="'+esc(p)+'" aria-pressed="'+(ui.per===p)+'">ת׳ '+esc(p)+'</button>').join('')+'</div>';
+  }
+  h+='</div>';
+  if(!m.events.length){
+    return h+'<div class="empty">לא תויגו פעולות במשחק הזה.<br>עברו ל<a href="#live">במשחק</a> כדי להתחיל.</div>';
+  }
+  const t=S.team;
+  h+='<div class="strip"><div><div class="l">פעולות</div><div class="v">'+t.total+'</div></div><div><div class="l">חיוביות</div><div class="v pos">'+t.pos+'</div></div><div><div class="l">שליליות</div><div class="v neg">'+t.neg+'</div></div><div><div class="l">הצלחה</div><div class="v">'+pct(t.rate)+'</div></div></div>';
+  const rows=S.rows;
+  const keys=[];
+  if(rows.length>1){
+    const top=sortRows(rows,'total')[0];
+    keys.push('הכי פעיל: <b>'+esc(pn(top.p.num))+' '+esc(top.p.name)+'</b> ('+top.total+' פעולות)');
+    const eligible=rows.filter(r=>r.pos+r.neg>=5);
+    if(eligible.length){const b=sortRows(eligible,'rate')[0];keys.push('ההצלחה הגבוהה ביותר (5 פעולות מדורגות ומעלה): <b>'+esc(pn(b.p.num))+' '+esc(b.p.name)+'</b> ('+pct(b.rate)+')')}
+    const bp=rows.slice().sort((a,b)=>b.pos-a.pos)[0];
+    if(bp.pos>0)keys.push('הכי הרבה פעולות חיוביות: <b>'+esc(pn(bp.p.num))+' '+esc(bp.p.name)+'</b> ('+bp.pos+')');
+    const worst=rows.filter(r=>r.neg>0).sort((a,b)=>b.neg-a.neg)[0];
+    if(worst)keys.push('הכי הרבה פעולות שליליות: <b>'+esc(pn(worst.p.num))+' '+esc(worst.p.name)+'</b> ('+worst.neg+')');
+  }
+  if(keys.length)h+='<ul class="keys">'+keys.map(k=>'<li>'+k+'</li>').join('')+'</ul>';
+  const tagged=new Set(rows.map(r=>r.pid));
+  const silent=cfg.players.filter(p=>!p.off&&!tagged.has(p.id)).sort(byNum);
+
+  if(ui.view==='pitch'){
+    const st={};rows.forEach(r=>{st[r.pid]=r});
+    const onP=cfg.players.filter(p=>m.lineup[p.id]&&!p.off).sort(byNum);
+    h+='<div style="margin-top:14px">'+pitchHtml(m,onP,{mode:'stat',stats:st,sel:ui.openP,empty:'לא סודר הרכב במשחק הזה.'})+'</div>';
+    h+='<p class="muted" style="font-size:14px;text-align:center">מתחת לכל שחקן: מספר הפעולות והמאזן. המסגרת: ירוק מאזן חיובי, אדום שלילי, כחול אפס. הקישו על שחקן לפרטים.</p>';
+    const offRows=sortRows(rows.filter(r=>!(m.lineup[r.pid]&&pmap()[r.pid]&&!pmap()[r.pid].off)),'num');
+    if(offRows.length)h+='<div class="panel"><h2>מחוץ למגרש</h2><p>שחקנים עם פעולות שאינם בהרכב המסודר.</p><div class="pills">'+offRows.map(r=>'<button class="btn small" data-act="openp" data-id="'+esc(r.pid)+'" aria-pressed="'+(ui.openP===r.pid)+'">'+esc(pn(r.p.num))+' '+esc(r.p.name)+' · '+r.total+'</button>').join('')+'</div></div>';
+    if(ui.openP&&st[ui.openP])h+=playerDetail(st[ui.openP],cm);
+  } else if(ui.view==='synth'){
+    h+='<div class="ctl" style="margin-top:6px"><label class="muted" for="sortsel">מיון לפי</label><select id="sortsel" data-chg="bsort"><option value="num"'+(ui.sort==='num'?' selected':'')+'>מספר</option><option value="total"'+(ui.sort==='total'?' selected':'')+'>מספר פעולות</option><option value="rate"'+(ui.sort==='rate'?' selected':'')+'>הצלחה</option><option value="net"'+(ui.sort==='net'?' selected':'')+'>מאזן</option></select></div>';
+    const maxT=Math.max(1,...rows.map(r=>r.total));
+    h+='<ul class="plist">'+sortRows(rows,ui.sort).map(r=>{
+      const open=ui.openP===r.pid;
+      let d='';
+      if(open){
+        const chips=cfg.criteria.filter(c=>r.n[c.id]).map(c=>'<span class="cc k-'+c.kind+'"><b>'+r.n[c.id]+'</b>'+esc(c.label)+'</span>').join('');
+        const per=Object.keys(r.byP).sort((a,b)=>a-b).map(k=>'ת׳ '+esc(k)+': '+r.byP[k]).join(' · ');
+        const tl=r.evs.map(e=>{const c=cm[e.c];const k=c?c.kind:'neu';return '<li class="k-'+k+'"><time>'+fmt(e.t)+'</time><span class="p">ת׳ '+esc(e.h)+'</span><span class="kk">'+GLYPH[k]+' '+esc(c?c.label:'קריטריון שנמחק')+'</span></li>'}).join('');
+        d='<div class="detail"><div><div class="dl">פעולות לפי קריטריון</div><div class="chips">'+chips+'</div></div><div><div class="dl">פילוח לפי תקופה</div><div>'+per+'</div></div><div><div class="dl">ציר זמן</div><ul class="tl">'+tl+'</ul></div></div>';
+      }
+      return '<li class="prow"><button data-act="openp" data-id="'+esc(r.pid)+'" aria-expanded="'+open+'"><span class="pn">'+esc(r.p.num)+'</span><span class="pname">'+esc(r.p.name)+'</span><span class="pstat"><span><small>פעולות</small>'+r.total+'</span><span class="v '+(r.net>0?'pos':r.net<0?'neg':'')+'"><small>מאזן</small>'+signed(r.net)+'</span><span><small>הצלחה</small>'+pct(r.rate)+'</span></span><span class="vol"><span class="volin" style="width:'+(r.total/maxT*100).toFixed(1)+'%">'+(r.pos?'<i class="pos" style="flex:'+r.pos+'"></i>':'')+(r.neu?'<i class="neu" style="flex:'+r.neu+'"></i>':'')+(r.neg?'<i class="neg" style="flex:'+r.neg+'"></i>':'')+'</span></span></button>'+d+'</li>';
+    }).join('')+'</ul>';
+    h+='<p class="muted" style="font-size:14px">הפס: נפח הפעולות של השחקן. ירוק חיובי, כחול ניטרלי, אדום שלילי. מאזן = חיוביות פחות שליליות. הצלחה = חיוביות ÷ (חיוביות + שליליות).</p>';
+  } else {
+    const cols=cfg.criteria.filter(c=>S.cused[c.id]);
+    let tb='<div class="tw"><table><thead><tr><th>שחקן</th>'+cols.map(c=>'<th class="kh k-'+c.kind+'">'+esc(c.label)+'</th>').join('')+'<th class="sep">סה״כ</th><th>+</th><th>−</th><th>מאזן</th><th>הצלחה</th></tr></thead><tbody>';
+    sortRows(rows,ui.sort).forEach(r=>{
+      tb+='<tr><td><b>'+esc(r.p.num)+'</b> '+esc(r.p.name)+'</td>'+cols.map(c=>r.n[c.id]?'<td class="v k-'+c.kind+'"><b>'+r.n[c.id]+'</b></td>':'<td class="z">·</td>').join('')+'<td class="sep"><b>'+r.total+'</b></td><td>'+r.pos+'</td><td>'+r.neg+'</td><td>'+signed(r.net)+'</td><td>'+pct(r.rate)+'</td></tr>';
+    });
+    tb+='</tbody><tfoot><tr><td>קבוצה</td>'+cols.map(c=>'<td>'+(S.cused[c.id]||0)+'</td>').join('')+'<td class="sep">'+t.total+'</td><td>'+t.pos+'</td><td>'+t.neg+'</td><td>'+signed(t.net)+'</td><td>'+pct(t.rate)+'</td></tr></tfoot></table></div>';
+    h+=tb;
+  }
+  if(silent.length)h+='<p class="muted" style="font-size:15px;margin-top:12px">ללא פעולות מתויגות: '+silent.map(p=>esc(pn(p.num))+' '+esc(p.name)).join(', ')+'.</p>';
+  h+='<div class="panel"><h2>ייצוא</h2><p>קובצי CSV שנפתחים באקסל ובגיליונות Google.</p><div class="pills"><button class="btn" data-act="expbilan">סיכום לפי שחקן</button><button class="btn" data-act="expjournal">יומן הפעולות</button></div></div>';
+  h+=copyPanel();
+  return h;
+}
+
+function viewEquipe(){
+  const players=cfg.players.slice().sort(byNum);
+  const nextNum=String(players.reduce((mx,p)=>{const n=parseInt(p.num,10);return isNaN(n)?mx:Math.max(mx,n)},0)+1);
+  let h='';
+  if(cfg.players.some(p=>p.ex)) h+='<div class="note">סגל לדוגמה. החליפו את השמות בשחקנים שלכם, או ייבאו גיבוי מהלשונית <a href="#matchs">משחקים</a>.</div>';
+  h+='<div class="panel"><h2>הקבוצה</h2><p>השם מופיע בראש המסך.</p><input class="inp" style="width:100%" data-bind="team" value="'+esc(cfg.team)+'" aria-label="שם הקבוצה"></div>';
+  h+='<div class="panel"><h2>שחקנים</h2><p>הסתרת שחקן מורידה אותו ממסך המשחק בלי לאבד את הסטטיסטיקות שלו.</p><ul class="rows">';
+  h+=players.map(p=>'<li class="row'+(p.off?' off':'')+'"><input class="inp num-in" inputmode="numeric" data-bind="pnum" data-id="'+esc(p.id)+'" value="'+esc(p.num)+'" aria-label="מספר"><input class="inp" data-bind="pname" data-id="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="שם השחקן"><button class="btn small" data-act="ptoggle" data-id="'+esc(p.id)+'">'+(p.off?'הצגה':'הסתרה')+'</button>'+(usedPlayer(p.id)?'':'<button class="x" data-act="pdel" data-id="'+esc(p.id)+'" aria-label="מחיקת השחקן">×</button>')+'</li>').join('');
+  h+='</ul><div class="addrow"><input class="inp num-in" style="flex:0 0 64px;width:64px;text-align:center" id="newPNum" inputmode="numeric" value="'+nextNum+'" aria-label="מספר השחקן החדש"><input class="inp" style="flex:1 1 140px" id="newPName" data-enter="padd" placeholder="שם השחקן" aria-label="שם השחקן החדש"><button class="btn primary" data-act="padd">הוספה</button></div></div>';
+  h+='<div class="panel"><h2>קריטריונים</h2><p>הסמל מציין את הסוג: + חיובי, − שלילי, • ניטרלי. לחיצה עליו משנה אותו.</p><ul class="rows">';
+  h+=cfg.criteria.map((c,i)=>'<li class="row k-'+c.kind+(c.off?' off':'')+'"><button class="kindbtn" data-act="ckind" data-id="'+esc(c.id)+'" aria-label="סוג: '+KLABEL[c.kind]+'">'+GLYPH[c.kind]+'</button><input class="inp" data-bind="clabel" data-id="'+esc(c.id)+'" value="'+esc(c.label)+'" aria-label="שם הקריטריון"><button class="arrow" data-act="cup" data-id="'+esc(c.id)+'" aria-label="הזזה למעלה"'+(i===0?' disabled':'')+'>↑</button><button class="arrow" data-act="cdown" data-id="'+esc(c.id)+'" aria-label="הזזה למטה"'+(i===cfg.criteria.length-1?' disabled':'')+'>↓</button><button class="btn small" data-act="ctoggle" data-id="'+esc(c.id)+'">'+(c.off?'הצגה':'הסתרה')+'</button>'+(usedCrit(c.id)?'':'<button class="x" data-act="cdel" data-id="'+esc(c.id)+'" aria-label="מחיקת הקריטריון">×</button>')+'</li>').join('');
+  h+='</ul><div class="addrow"><select id="newCKind" aria-label="סוג הקריטריון החדש"><option value="pos">+ חיובי</option><option value="neg">− שלילי</option><option value="neu">• ניטרלי</option></select><input class="inp" style="flex:1 1 140px" id="newCLabel" data-enter="cadd" placeholder="קריטריון חדש" aria-label="שם הקריטריון החדש"><button class="btn primary" data-act="cadd">הוספה</button></div></div>';
+  h+='<div class="panel"><h2>תבניות</h2><p>מסתיר את הקריטריונים הנוכחיים ומוסיף את אלה של ענף הספורט שנבחר. הסטטיסטיקות שכבר נשמרו נשארות.</p><div class="pills">';
+  Object.keys(PRESETS).forEach(k=>{
+    const conf=ui.confirm==='preset:'+k;
+    h+='<button class="btn'+(conf?' primary':'')+'" data-act="preset" data-id="'+k+'">'+(conf?'אישור: '+PRESETS[k].label:PRESETS[k].label)+'</button>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+function viewMatchs(){
+  const list=matches.slice().sort((a,b)=>(b.date+String(b.createdAt)).localeCompare(a.date+String(a.createdAt)));
+  let h='<div class="panel"><h2>משחק חדש</h2><p>יוצר משחק ריק ופותח אותו לתיוג חי. הסגל, הקריטריונים וההרכב נשמרים.</p><div class="addrow" style="margin-top:0"><input class="inp" style="flex:1 1 160px" id="newOpp" data-enter="mnew" placeholder="שם היריב" aria-label="שם היריב"><input class="inp" type="date" id="newDate" value="'+todayISO()+'" aria-label="תאריך המשחק"><button class="btn primary" data-act="mnew">יצירה והתחלה</button></div></div>';
+  h+='<div class="panel"><h2>היסטוריה</h2><p>'+list.length+' משחקים.</p><div class="rows" style="gap:10px">';
+  h+=list.map(m=>{
+    const isCur=m.id===cfg.currentId;
+    const conf=ui.confirm==='mdel:'+m.id;
+    return '<div class="mrow"><div class="h"><div><b>'+esc(fmtDate(m.date))+'</b> <span class="muted">· '+m.events.length+' פעולות</span></div><div class="pills"><span class="status '+(m.status==='live'?'live':'')+'">'+(m.status==='live'?'מתנהל':'הסתיים')+'</span>'+(isCur?'<span class="status">פתוח כעת</span>':'')+'</div></div><input class="inp" data-bind="mopp" data-id="'+esc(m.id)+'" value="'+esc(m.opponent)+'" placeholder="שם היריב" aria-label="שם היריב"><div class="acts"><button class="btn small" data-act="mlive" data-id="'+esc(m.id)+'">'+(m.status==='done'?'חידוש במשחק':'פתיחה במשחק')+'</button><button class="btn small" data-act="mbilan" data-id="'+esc(m.id)+'">סיכום</button><button class="btn small danger" data-act="mdel" data-id="'+esc(m.id)+'">'+(conf?'אישור מחיקה':'מחיקה')+'</button></div></div>';
+  }).join('');
+  h+='</div></div>';
+  h+='<div class="panel"><h2>גיבוי</h2><p>קובץ שמכיל הכול: קבוצה, קריטריונים, הרכבים ומשחקים. כדאי ליצור גיבוי אחרי כל משחק ולשמור אותו בקבצים. הייבוא מוסיף את משחקי הקובץ בלי למחוק את מה שכבר כאן.</p>';
+  h+='<div class="pills"><button class="btn primary" data-act="expall">יצירת גיבוי</button><label class="btn filebtn">ייבוא קובץ<input type="file" accept=".json,application/json,text/plain" data-chg="impfile" aria-label="ייבוא קובץ גיבוי"></label></div>';
+  h+='<p style="margin-top:12px">או הדביקו טקסט של גיבוי:</p><textarea class="copybox" id="imptext" data-bind="imptext" placeholder="הדביקו כאן את תוכן הגיבוי" style="min-height:90px">'+esc(ui.importText)+'</textarea><div class="addrow"><button class="btn" data-act="imppaste">ייבוא הטקסט שהודבק</button></div></div>';
+  h+=copyPanel();
+  return h;
+}
+
+function viewLoading(){
+  return '<div class="empty">טוען את הנתונים שלך…</div>';
+}
+
+/* ---------- רינדור וניתוב ---------- */
+const TABS=['live','bilan','equipe','matchs'];
+function render(){
+  const v=$('#view');
+  renderNav();
+  if(!ui.ready){v.innerHTML=viewLoading();renderCtx();return}
+  const fn={live:viewLive,bilan:viewBilan,equipe:viewEquipe,matchs:viewMatchs}[ui.tab];
+  v.innerHTML=fn();
+  renderCtx();
+}
+function route(){
+  const h=location.hash.slice(1);
+  ui.tab=TABS.indexOf(h)>=0?h:'live';
+  ui.confirm=null;ui.copyText=null;ui.edSel=null;
+  render();
+  window.scrollTo(0,0);
+}
+function go(tab){
+  if(location.hash==='#'+tab)route();else location.hash=tab;
+}
+window.addEventListener('hashchange',route);
+setInterval(()=>{
+  if(!ui.ready||ui.tab!=='live')return;
+  const el=$('#clock');if(!el)return;
+  const m=cur();if(m)el.textContent=fmt(elapsedMs(m)/1000);
+},250);
+
+/* ---------- אינטראקציות ---------- */
+const actions={
+  mode(id){ui.edit=id==='edit';ui.edSel=null;ui.armC=null;if(ui.edit)ui.selP=null;ui.confirm=null;render()},
+  toktap(pid){
+    if(ui.tab==='bilan'){ui.openP=ui.openP===pid?null:pid;render();return}
+    const m=cur();
+    if(ui.edit){
+      const s=ui.edSel;
+      if(s&&s!==pid&&m.lineup[pid]){
+        if(!m.lineup[s]){m.lineup[s]=m.lineup[pid];delete m.lineup[pid]}
+        else{const t=m.lineup[s];m.lineup[s]=m.lineup[pid];m.lineup[pid]=t}
+        ui.edSel=null;touchMatch(m);render();return;
+      }
+      ui.edSel=s===pid?null:pid;render();return;
+    }
+    if(ui.armC){const c=ui.armC;ui.armC=null;ui.selP=pid;tag(pid,c);return}
+    ui.selP=ui.selP===pid?null:pid;render();
+  },
+  pitch(id,t,e){
+    if(!ui.edit||e.target.closest('.tok'))return;
+    const m=cur(),s=ui.edSel;
+    if(!s||m.lineup[s])return;
+    const r=t.getBoundingClientRect();
+    const x=Math.min(96,Math.max(4,(e.clientX-r.left)/r.width*100));
+    const y=Math.min(96,Math.max(4,(e.clientY-r.top)/r.height*100));
+    m.lineup[s]={x:+x.toFixed(1),y:+y.toFixed(1)};
+    ui.edSel=null;touchMatch(m);render();
+  },
+  tobench(){
+    const m=cur();
+    if(ui.edSel&&m.lineup[ui.edSel]){delete m.lineup[ui.edSel];ui.edSel=null;touchMatch(m);render()}
+  },
+  clearpitch(){
+    if(ui.confirm!=='clearpitch'){ui.confirm='clearpitch';render();return}
+    const m=cur();m.lineup={};ui.edSel=null;ui.confirm=null;touchMatch(m);render();
+  },
+  selp(id){
+    if(ui.edit){
+      const m=cur(),s=ui.edSel;
+      if(s&&m.lineup[s]&&!m.lineup[id]){m.lineup[id]=m.lineup[s];delete m.lineup[s];ui.edSel=null;touchMatch(m);render();return}
+      ui.edSel=s===id?null:id;render();return;
+    }
+    if(ui.armC){const c=ui.armC;ui.armC=null;ui.selP=id;tag(id,c);return}
+    ui.selP=ui.selP===id?null:id;render();
+  },
+  tagc(id){
+    if(!ui.selP){ui.armC=ui.armC===id?null:id;render();return}
+    tag(ui.selP,id);
+  },
+  clock:toggleClock,
+  nextper:nextPeriod,
+  adj(id){adjustClock(parseInt(id,10))},
+  undo(){
+    const m=cur();if(!m.events.length)return;
+    const e=m.events.pop();touchMatch(m);
+    const p=pmap()[e.p],c=cmap()[e.c];
+    toast('בוטל: '+pn(p?p.num:'?')+' · '+(c?c.label:''));render();
+  },
+  delev(id){
+    const m=cur();const i=m.events.findIndex(e=>e.i===id);
+    if(i>=0){m.events.splice(i,1);touchMatch(m);render()}
+  },
+  finish:finishMatch,
+  reopen(){const m=cur();m.status='live';touchMatch(m);render()},
+  tobilan(){ui.bilanId=cur().id},
+  bview(id){ui.view=id;render()},
+  bper(id){ui.per=id==='all'?'all':parseInt(id,10);render()},
+  openp(id){ui.openP=ui.openP===id?null:id;render()},
+  expbilan(){const m=matches.find(x=>x.id===ui.bilanId);exportFile(fileBase('סיכום',m)+'.csv',bilanCsv(m))},
+  expjournal(){const m=matches.find(x=>x.id===ui.bilanId);exportFile(fileBase('יומן',m)+'.csv',journalCsv(m))},
+  expall(){exportFile('גיבוי-פנקס-משחק-'+todayISO()+'.json',backupJson(),'application/json')},
+  imppaste(){const t=($('#imptext')||{}).value||'';if(!t.trim()){toast('הדביקו קודם גיבוי');return}importBackup(t)},
+  ptoggle(id){const p=cfg.players.find(x=>x.id===id);p.off=!p.off;if(p.off&&ui.selP===id)ui.selP=null;saveCfg();render()},
+  pdel(id){cfg.players=cfg.players.filter(x=>x.id!==id);saveCfg();render()},
+  padd(){
+    const num=$('#newPNum').value.trim(),name=$('#newPName').value.trim();
+    if(!name){$('#newPName').focus();toast('הקלידו שם');return}
+    cfg.players.forEach(p=>{p.ex=false});
+    cfg.players.push({id:uid('p'),num:num||'?',name:name,off:false});
+    saveCfg();render();
+    const n=$('#newPName');if(n)n.focus();
+  },
+  ckind(id){const c=cfg.criteria.find(x=>x.id===id);c.kind={pos:'neg',neg:'neu',neu:'pos'}[c.kind];saveCfg();render()},
+  ctoggle(id){const c=cfg.criteria.find(x=>x.id===id);c.off=!c.off;if(c.off&&ui.armC===id)ui.armC=null;saveCfg();render()},
+  cdel(id){cfg.criteria=cfg.criteria.filter(x=>x.id!==id);saveCfg();render()},
+  cup(id){const i=cfg.criteria.findIndex(x=>x.id===id);if(i>0){const t=cfg.criteria[i];cfg.criteria[i]=cfg.criteria[i-1];cfg.criteria[i-1]=t;saveCfg();render()}},
+  cdown(id){const i=cfg.criteria.findIndex(x=>x.id===id);if(i>=0&&i<cfg.criteria.length-1){const t=cfg.criteria[i];cfg.criteria[i]=cfg.criteria[i+1];cfg.criteria[i+1]=t;saveCfg();render()}},
+  cadd(){
+    const label=$('#newCLabel').value.trim(),kind=$('#newCKind').value;
+    if(!label){$('#newCLabel').focus();toast('הקלידו שם לקריטריון');return}
+    cfg.criteria.push({id:uid('c'),label:label,kind:kind,off:false});
+    saveCfg();render();
+    const n=$('#newCLabel');if(n)n.focus();
+  },
+  preset(id){
+    if(ui.confirm!=='preset:'+id){ui.confirm='preset:'+id;render();return}
+    cfg.criteria.forEach(c=>{c.off=true});
+    presetCriteria(id).forEach(n=>{
+      const ex=cfg.criteria.find(c=>c.label===n.label&&c.kind===n.kind);
+      if(ex)ex.off=false;else cfg.criteria.push(n);
+    });
+    ui.confirm=null;ui.armC=null;saveCfg();render();toast('קריטריוני '+PRESETS[id].label+' נטענו');
+  },
+  mnew(){
+    const opp=$('#newOpp').value.trim(),date=$('#newDate').value||todayISO();
+    const prev=cur();const m=newMatch(opp);if(prev&&prev.lineup)m.lineup=clone(prev.lineup);m.date=date;matches.push(m);
+    cfg.currentId=m.id;ui.selP=null;ui.armC=null;
+    touchMatch(m);saveCfg();go('live');
+  },
+  mlive(id){setCurrent(id,true);go('live')},
+  mbilan(id){ui.bilanId=id;ui.per='all';ui.openP=null;go('bilan')},
+  mdel(id){
+    if(ui.confirm!=='mdel:'+id){ui.confirm='mdel:'+id;render();return}
+    matches=matches.filter(m=>m.id!==id);
+    if(cfg.currentId===id){
+      const last=matches.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
+      if(last)cfg.currentId=last.id;
+      else{const m=newMatch('');matches.push(m);cfg.currentId=m.id}
+    }
+    if(ui.bilanId===id)ui.bilanId=null;
+    ui.confirm=null;schedule();render();
+  }
+};
+const binds={
+  team(id,v){cfg.team=v;saveCfg();renderCtx()},
+  pnum(id,v){const p=cfg.players.find(x=>x.id===id);if(p){p.num=v.trim();p.ex=false;saveCfg()}},
+  pname(id,v){const p=cfg.players.find(x=>x.id===id);if(p){p.name=v;p.ex=false;saveCfg()}},
+  clabel(id,v){const c=cfg.criteria.find(x=>x.id===id);if(c){c.label=v;saveCfg()}},
+  mopp(id,v){const m=matches.find(x=>x.id===id);if(m){m.opponent=v;touchMatch(m);renderCtx()}},
+  imptext(id,v){ui.importText=v}
+};
+const chgs={
+  formation(v){if(v)applyFormation(v)},
+  bmatch(v){ui.bilanId=v;ui.per='all';ui.openP=null;render()},
+  bsort(v){ui.sort=v;render()},
+  impfile(v,t){
+    const f=t.files&&t.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>importBackup(String(r.result||''));
+    r.onerror=()=>toast('לא ניתן לקרוא את הקובץ');
+    r.readAsText(f);
+  }
+};
+const root=document.body;
+root.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
+  const f=actions[t.dataset.act];
+  if(f){if(t.tagName!=='A')e.preventDefault();f(t.dataset.id,t,e)}
+});
+root.addEventListener('input',e=>{
+  const t=e.target;const b=t.dataset&&t.dataset.bind;
+  if(b&&binds[b])binds[b](t.dataset.id,t.value,t);
+});
+root.addEventListener('change',e=>{
+  const t=e.target;const c=t.dataset&&t.dataset.chg;
+  if(c&&chgs[c])chgs[c](t.value,t);
+});
+root.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(e.key==='Enter'&&t.dataset&&t.dataset.enter&&actions[t.dataset.enter]){e.preventDefault();actions[t.dataset.enter]()}
+});
+
+let drag=null;
+root.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.tok');if(!t||!t.dataset.pid)return;
+  const pitch=t.closest('.pitch');if(!pitch)return;
+  drag={pid:t.dataset.pid,el:t,pitch:pitch,sx:e.clientX,sy:e.clientY,moved:false,id:e.pointerId,edit:pitch.classList.contains('edit')};
+  if(drag.edit){try{t.setPointerCapture(e.pointerId)}catch(_){}}
+});
+root.addEventListener('pointermove',e=>{
+  if(!drag||!drag.edit||e.pointerId!==drag.id)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;
+  drag.moved=true;
+  const r=drag.pitch.getBoundingClientRect();
+  drag.x=Math.min(96,Math.max(4,(e.clientX-r.left)/r.width*100));
+  drag.y=Math.min(96,Math.max(4,(e.clientY-r.top)/r.height*100));
+  drag.el.style.left=drag.x.toFixed(1)+'%';drag.el.style.top=drag.y.toFixed(1)+'%';
+  e.preventDefault();
+});
+root.addEventListener('pointerup',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(d.moved&&d.edit){
+    const m=cur();m.lineup[d.pid]={x:+d.x.toFixed(1),y:+d.y.toFixed(1)};
+    ui.edSel=null;touchMatch(m);render();return;
+  }
+  if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<10)actions.toktap(d.pid);
+});
+root.addEventListener('pointercancel',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;if(d.moved)render();
+});
+root.addEventListener('keydown',e=>{
+  const t=e.target;
+  if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('tok')){e.preventDefault();actions.toktap(t.dataset.pid)}
+});
+
+/* אפליקציה לא מקוונת: שמירת הקבצים במכשיר, ובקשה לא למחוק את הנתונים */
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+boot();
+})();
+</script>
+</body></html>

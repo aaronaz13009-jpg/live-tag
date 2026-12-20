@@ -1,0 +1,17 @@
+{
+  "name": "פנקס משחק",
+  "short_name": "פנקס משחק",
+  "description": "מגרש כדורגל לתיוג פעולות השחקנים בזמן המשחק, עם סיכום סטטיסטי לכל שחקן. עובד גם בלי אינטרנט.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1F3EF",
+  "theme_color": "#2F7D4F",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
